@@ -21,7 +21,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 from make_figures import CV, INK, INK2, MUTED, STYLE, agg, base_axes, line, load, pct, save  # noqa: E402
 
-BACKGROUNDS = [("simulated", "(a) Simulated organic trees"), ("pheme", "(b) PHEME replies"),
+BACKGROUNDS = [("simulated", "(a) Simulated"), ("pheme", "(b) PHEME replies"),
                ("higgs", "(c) Higgs retweets")]
 # Same convention as figure 7: naive in ink, the simulator's mimic in the reuse orange; the
 # empirical mimic takes the next hue of the validated palette.
@@ -38,7 +38,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--results", default="results/semi")
     a = ap.parse_args()
-    fig, axes = plt.subplots(1, 3, figsize=(10.2, 3.6), sharey=True)
+    # Drawn at print width (6.5 in) so that labels stay legible at full text width.
+    fig, axes = plt.subplots(1, 3, figsize=(6.5, 3.2), sharey=True)
     for i, (ax, (bg, title)) in enumerate(zip(axes, BACKGROUNDS)):
         rows = [r for r in load(os.path.join(a.results, bg, "results.csv"))
                 if r["exp"] == "share" and r["features"] == "all" and r["trained_on"] == CV]
@@ -49,15 +50,15 @@ def main():
             stats = [s[(name, p)] for p in pis]
             line(ax, xs, stats, style)
         base_axes(ax, ylabel=i == 0)
-        ax.set_xticks(xs, [pct(p) for p in pis])
-        ax.set_xlabel("Amplified share of reshares (π)")
+        ax.set_xticks(xs, [pct(p).rstrip("%") for p in pis])
         ax.set_title(title)
         if i == 0:
             ax.text(xs[-1], 0.507, "chance", color=MUTED, fontsize=8, ha="right", va="bottom")
+    axes[1].set_xlabel("Amplified share of reshares, π (%)")
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", ncol=3, bbox_to_anchor=(0.5, -0.005), handlelength=2.6,
-               columnspacing=2.2)
-    fig.tight_layout(rect=(0, 0.07, 1, 1))
+    fig.legend(handles, labels, loc="lower center", ncol=3, bbox_to_anchor=(0.5, -0.01), handlelength=2.0,
+               columnspacing=1.4)
+    fig.tight_layout(rect=(0, 0.09, 1, 1), w_pad=0.4)
     save(fig, a.results, "fig9_real")
     print("wrote", os.path.join(a.results, "fig9_real.png"))
 

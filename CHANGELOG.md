@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+- Figures redrawn for print: every figure is laid out at the manuscript's 6.5 in text width
+  (constrained layout or stacked panels, legends below the plots), so labels print at full
+  size instead of being scaled down. Affects `make_figures.py` (figures 1, 2, 3, 4),
+  `paper_figures.py` (examples, trade-off, sensitivity) and `semi_figures.py`. Layout only:
+  the plotted data and all result tables are unchanged.
+
 ## 0.4.0 (2026-11-19)
 - Semi-synthetic study on real cascades. `inject()` adds a campaign to a real organic
   cascade by the simulator's rules; `empirical_samplers()` returns `Samplers` fitted to real

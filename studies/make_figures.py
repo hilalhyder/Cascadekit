@@ -102,7 +102,7 @@ def fig_share(rows, out):
     a = agg(rows, ["pi", "features"])
     pis = sorted({k[0] for k in a}, key=float)
     xs = list(range(len(pis)))
-    fig, ax = plt.subplots(figsize=(7.0, 3.9))
+    fig, ax = plt.subplots(figsize=(6.5, 3.6), layout="constrained")  # print width, labels inside
     shown = [f for f in STYLE if f != "structure + timing"]     # the combined set appears in figures 2-4
     order = sorted(shown, key=lambda f: -a.get((pis[2], f), (0,))[0])
     for f in order:
@@ -112,7 +112,7 @@ def fig_share(rows, out):
     ax.set_xticks(xs, [pct(p) for p in pis])
     ax.set_xlabel("Amplified share of reshares (π)")
     ax.text(xs[-1], 0.507, "chance", color=MUTED, fontsize=8, ha="right", va="bottom")
-    ax.legend(loc="center left", bbox_to_anchor=(1.01, 0.5), handlelength=2.6, labelspacing=0.7)
+    fig.legend(loc="outside right center", handlelength=2.6, labelspacing=0.7)
     save(fig, out, "fig1_share")
 
 
@@ -123,7 +123,8 @@ def fig_early(rows, out):
     views = ["5", "10", "20", "50", "100", "full"]
     xs = list(range(len(views)))
     sets = ["structure + timing", "reuse", "all"]
-    fig, axes = plt.subplots(1, 3, figsize=(9.2, 3.3), sharey=True)
+    # Drawn at print width (6.5 in) so that labels stay legible at full text width.
+    fig, axes = plt.subplots(1, 3, figsize=(6.5, 3.1), sharey=True)
     for ax, f in zip(axes, sets):
         for p, col in zip(pis, RAMP):
             line(ax, xs, [a[(f, p, v)] for v in views],
@@ -131,10 +132,11 @@ def fig_early(rows, out):
         base_axes(ax, ylabel=ax is axes[0])
         ax.set_title(STYLE[f]["label"])
         ax.set_xticks(xs, ["5", "10", "20", "50", "100", "all"])
-        ax.set_xlabel("Reshares seen")
-    axes[-1].legend(loc="center left", bbox_to_anchor=(1.02, 0.5), title="Amplified share", alignment="left",
-                    handlelength=2.4, labelspacing=0.7)
-    fig.subplots_adjust(wspace=0.08)
+    axes[1].set_xlabel("Reshares seen")
+    h, l = axes[0].get_legend_handles_labels()
+    fig.legend(h, l, loc="lower center", ncol=len(pis), bbox_to_anchor=(0.5, -0.02), handlelength=2.0,
+               columnspacing=1.6)
+    fig.tight_layout(rect=(0, 0.08, 1, 1), w_pad=0.4)
     save(fig, out, "fig2_early")
 
 
@@ -144,7 +146,7 @@ def fig_virality(rows, out):
     pis = sorted({k[0] for k in a}, key=float)
     ms = sorted({k[2] for k in a}, key=float)
     xs = list(range(len(ms)))
-    fig, axes = plt.subplots(1, len(pis), figsize=(8.2, 3.3), sharey=True)
+    fig, axes = plt.subplots(1, len(pis), figsize=(6.5, 3.2), sharey=True, layout="constrained")  # print width
     for ax, p in zip(axes, pis):
         for f in ["all", "reuse", "structure + timing", "size only"]:
             line(ax, xs, [a[(p, f, m)] for m in ms], STYLE[f])
@@ -152,8 +154,8 @@ def fig_virality(rows, out):
         ax.set_title(f"Amplified share π = {pct(p)}")
         ax.set_xticks(xs, [f"{float(m):g}" for m in ms])
         ax.set_xlabel("Organic mean offspring (m)")
-    axes[-1].legend(loc="center left", bbox_to_anchor=(1.02, 0.5), handlelength=2.6, labelspacing=0.7)
-    fig.subplots_adjust(wspace=0.08)
+    h, l = axes[0].get_legend_handles_labels()
+    fig.legend(h, l, loc="outside lower center", ncol=4, handlelength=2.2, columnspacing=1.2)
     save(fig, out, "fig3_virality")
 
 
@@ -166,7 +168,7 @@ def fig_strategies(rows, out):
               ("reuse", CV, -0.09, "Account reuse, retrained"),
               ("all", CV, 0.09, "All features, retrained"),
               ("all", "naive only", 0.27, "All features, trained on naive only")]
-    fig, axes = plt.subplots(1, len(pis), figsize=(9.0, 4.3), sharey=True)
+    fig, axes = plt.subplots(1, len(pis), figsize=(6.5, 4.4), sharey=True)  # print width
     ys = list(range(len(strategies)))
     for ax, p in zip(axes, pis):
         for f, trained, dy, label in series:
@@ -182,6 +184,7 @@ def fig_strategies(rows, out):
             ax.axhline(i + 0.5, color=GRID, linewidth=0.6, zorder=0)
         ax.axvline(0.5, color=MUTED, linewidth=0.8, linestyle=(0, (2, 3)), zorder=0)
         ax.set_xlim(0.28, 1.02)
+        ax.set_xticks([0.3, 0.5, 0.7, 0.9])
         ax.set_ylim(len(strategies) - 0.5, -0.5)
         ax.set_yticks(ys, [STRATEGY_LABEL[s] for s in strategies])
         ax.tick_params(length=3)
@@ -189,9 +192,9 @@ def fig_strategies(rows, out):
         ax.set_xlabel("AUROC")
         ax.set_title(f"Amplified share π = {pct(p)}")
         ax.text(0.507, -0.44, "chance", color=MUTED, fontsize=8, ha="left", va="top")
-    axes[0].legend(loc="upper center", bbox_to_anchor=(1.02, -0.14), ncol=2, handletextpad=0.4,
-                   columnspacing=2.0)
-    fig.subplots_adjust(wspace=0.06)
+    axes[0].legend(loc="upper center", bbox_to_anchor=(1.03, -0.13), ncol=2, handletextpad=0.4,
+                   columnspacing=1.2)
+    fig.subplots_adjust(wspace=0.08)
     save(fig, out, "fig4_strategies")
 
 

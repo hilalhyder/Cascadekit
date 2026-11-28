@@ -83,14 +83,16 @@ def fig_examples(out):
     naive = pick(simulate_corpus(0, 40, (0.3, 0.3), N_CAMPAIGNS, SimConfig(), seed=3), "amplified")
     mimic = pick(simulate_corpus(0, 40, (0.3, 0.3), N_CAMPAIGNS,
                                  SimConfig(**STRATEGIES["full mimic + rotation"]), seed=3), "amplified")
-    fig, axes = plt.subplots(1, 3, figsize=(10.5, 3.3), sharey=True)
+    # Constrained layout at print width (6.5 in): labels fit inside the figure, so it is not shrunk.
+    fig, axes = plt.subplots(1, 3, figsize=(6.5, 3.0), sharey=True, layout="constrained")
     time_depth(axes[0], org, "(a) Organic")
-    time_depth(axes[1], naive, "(b) Naive, π = 30%")
-    time_depth(axes[2], mimic, "(c) Full mimic + rotation, π = 30%")
+    time_depth(axes[1], naive, "(b) Naive")
+    time_depth(axes[2], mimic, "(c) Full mimic + rotation")
+    for ax in axes[::2]:
+        ax.set_xlabel("")
     axes[0].set_ylabel("Depth in tree")
     h, l = axes[1].get_legend_handles_labels()
-    fig.legend(h, l, loc="lower center", ncol=3, bbox_to_anchor=(0.5, -0.12))
-    fig.subplots_adjust(wspace=0.12)
+    fig.legend(h, l, loc="outside lower center", ncol=3)
     save(fig, out, "fig0_examples")
 
 
@@ -133,7 +135,8 @@ def fig_tradeoff(out, results, costs):
             accts[k].append(float(r["accounts_per_campaign"]))
     short = {"naive": "Naive /\nrandom timing", "organic timing": "Organic timing",
              "organic timing + structure": "Organic timing\n+ structure", "full mimic + rotation": "Full mimic\n+ rotation"}
-    fig, axes = plt.subplots(1, 2, figsize=(9.6, 3.6), sharey=True)
+    # Stacked panels at print width (6.5 in) so that the point labels stay legible.
+    fig, axes = plt.subplots(2, 1, figsize=(6.5, 6.4))
     for ax, pi, title in zip(axes, ("0.1", "0.3"), ("(a) π = 10%", "(b) π = 30%")):
         xmax = max(st.fmean(lift[(s, pi)]) for s in short)
         for s, lab in short.items():
@@ -143,15 +146,19 @@ def fig_tradeoff(out, results, costs):
             ax.scatter([x], [y], s=46, marker=STRAT_STYLE[s][0], color=STYLE["reuse"]["color"] if evasive else INK,
                        linewidths=0, zorder=3)
             # label placement per strategy: beside the point for the low-lift ones, below for the others
-            off, ha = {"naive": ((4, -9), "right"), "organic timing": ((0, -9), "center")}.get(s, ((8, -2), "left"))
+            off, ha, va = {"naive": ((4, -9), "right", "top"),
+                           "organic timing": ((0, -9), "center", "top")}.get(s, ((10, 0), "left", "center"))
+            if evasive and pi == "0.3":   # keep clear of the organic timing + structure label just above
+                off, va = (10, -6), "top"
             ax.annotate(f"{lab}\n{st.fmean(accts[k]):,.0f} accounts", (x, y), xytext=off,
-                        textcoords="offset points", ha=ha, va="top", fontsize=7.5, color=INK2)
+                        textcoords="offset points", ha=ha, va=va, fontsize=8.5, color=INK2)
         ax.set_title(title)
-        ax.set_xlabel("First-hour lift over an organic cascade (%)")
         ax.set_xlim(-0.05 * xmax, 1.12 * xmax)
-        ax.set_ylim(0.6, 1.02)
+        ax.set_ylim(0.58, 1.06)
+        ax.set_ylabel("AUROC, all features")
         ax.grid(color=GRID, linewidth=0.6)
-    axes[0].set_ylabel("AUROC, all features")
+    axes[-1].set_xlabel("First-hour lift over an organic cascade (%)")
+    fig.subplots_adjust(hspace=0.35)
     save(fig, out, "fig6_tradeoff")
 
 
@@ -193,7 +200,8 @@ def fig_sensitivity(out, results):
     params = [("root_mean", "Direct reshares μ₀ (3 / 6 / 12)"), ("delay_sigma", "Delay spread σ (0.8 / 1.3 / 1.8)"),
               ("amp_followers_mean", "Reactions per campaign reshare (0 / 0.15 / 0.5)"),
               ("activity_exponent", "Activity skew (0.5 / 0.7 / 0.9)")]
-    fig, axes = plt.subplots(1, 3, figsize=(11, 3.1), sharey=True)
+    # Stacked panels at print width (6.5 in) so that labels stay legible at full text width.
+    fig, axes = plt.subplots(3, 1, figsize=(6.5, 6.6), sharex=True, layout="constrained")
     for ax, (s, pi, title) in zip(axes, settings):
         base = st.fmean(float(r["auroc"]) for r in results if r["exp"] == "strategy" and r["strategy"] == s
                         and r["pi"] == pi and r["features"] == "all" and r["view"] == "full" and r["trained_on"] == CV)
@@ -209,14 +217,15 @@ def fig_sensitivity(out, results):
             ax.scatter([hi], [y], marker=">", color=STYLE["reuse"]["color"], s=28, zorder=2,
                        label="Higher value" if i == 0 else None)
             ax.scatter([base], [y], marker="|", color=INK, s=60, zorder=3, label="Default" if i == 0 else None)
-        ax.set_title(title)
+        ax.set_title(title, loc="left", fontsize=10)
         ax.set_xlim(0.84, 0.99)
-        ax.set_xlabel("AUROC, all features")
+        ax.set_yticks(range(len(params)), [lab for _, lab in params][::-1], fontsize=9.5)
+        ax.tick_params(axis="x", labelsize=9.5)
+        ax.set_ylim(-0.6, len(params) - 0.4)
         ax.grid(axis="x", color=GRID, linewidth=0.6)
-    axes[0].set_yticks(range(len(params)), [lab for _, lab in params][::-1])
+    axes[-1].set_xlabel("AUROC, all features", fontsize=10)
     h, l = axes[0].get_legend_handles_labels()
-    fig.legend(h, l, loc="lower center", ncol=3, bbox_to_anchor=(0.6, -0.14))
-    fig.subplots_adjust(wspace=0.1)
+    fig.legend(h, l, loc="outside lower center", ncol=3, fontsize=9.5)
     save(fig, out, "fig8_sensitivity")
 
 
